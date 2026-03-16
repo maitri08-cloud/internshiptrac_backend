@@ -21,13 +21,32 @@ exports.createInternship = async (req, res) => {
 };
 
 // ===============================
-// GET All Internships (User-specific)
+// GET All Internships (with Filtering & Search)
 // ===============================
 exports.getInternships = async (req, res) => {
   try {
-    const internships = await Internship.find({
+    const { status, search } = req.query;
+
+    let queryObject = {
       user: req.user._id,
-    }).sort({ createdAt: -1 });
+    };
+
+    // Filter by status
+    if (status) {
+      queryObject.status = status;
+    }
+
+    // Search by company name (case-insensitive)
+    if (search) {
+      queryObject.company = {
+        $regex: search,
+        $options: "i",
+      };
+    }
+
+    const internships = await Internship.find(queryObject).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json(internships);
   } catch (error) {
@@ -118,37 +137,3 @@ exports.getInternshipStats = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-// ===============================
-// GET All Internships (with Filtering & Search)
-// ===============================
-exports.getInternships = async (req, res) => {
-  try {
-    const { status, search } = req.query;
-
-    let queryObject = {
-      user: req.user._id,
-    };
-
-    // Filter by status
-    if (status) {
-      queryObject.status = status;
-    }
-
-    // Search by company name (case-insensitive)
-    if (search) {
-      queryObject.company = {
-        $regex: search,
-        $options: "i",
-      };
-    }
-
-    const internships = await Internship.find(queryObject).sort({
-      createdAt: -1,
-    });
-
-    res.status(200).json(internships);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
